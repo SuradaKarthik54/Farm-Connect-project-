@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FarmConnect</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-green-50 text-gray-800">
+
+    <!-- Navbar -->
+    <header class="flex justify-between items-center px-8 py-4 bg-white shadow-sm">
+        <h1 class="text-2xl font-bold text-green-700 flex items-center">
+            🌱 FarmConnect
+        </h1>
+        <div>
+            <button id="loginBtn" class="bg-black text-white px-4 py-2 rounded-md hover:bg-gray-800">Login</button>
+            <button id="logoutBtn" class="hidden bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700">Logout</button>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="text-center py-16 bg-green-50">
+        <h2 class="text-4xl md:text-5xl font-bold text-green-800 mb-4">
+            Fresh From Farm to Your Table
+        </h2>
+        <p class="text-lg text-gray-700 mb-8">
+            Connecting local farmers with conscious consumers. Buy fresh, seasonal produce directly from the source.
+        </p>
+        <button id="getStartedBtn" class="bg-green-600 text-white px-6 py-3 rounded-full text-lg hover:bg-green-700">
+      Get Started
+    </button>
+    </section>
+
+    <!-- Auth Section -->
+    <section id="authSection" class="hidden max-w-lg mx-auto bg-white rounded-lg shadow-md p-8 my-10">
+        <h3 id="authTitle" class="text-2xl font-bold text-center text-green-700 mb-6">Login to FarmConnect</h3>
+        <form id="authForm" class="space-y-4">
+            <input type="text" id="username" placeholder="Username" required class="w-full px-4 py-2 border rounded-md" />
+            <input type="password" id="password" placeholder="Password" required class="w-full px-4 py-2 border rounded-md" />
+            <select id="role" class="w-full px-4 py-2 border rounded-md">
+        <option value="farmer">Farmer</option>
+        <option value="consumer">Consumer</option>
+      </select>
+            <button type="submit" class="w-full bg-green-600 text-white py-2 rounded-md hover:bg-green-700">
+        Submit
+      </button>
+        </form>
+        <p class="text-center mt-4 text-sm">
+            <a href="#" id="toggleAuthMode" class="text-green-600 hover:underline">Don’t have an account? Register</a>
+        </p>
+    </section>
+
+    <!-- Crops Section -->
+    <section id="cropsSection" class="hidden max-w-6xl mx-auto py-10 px-6">
+        <h3 class="text-3xl font-bold text-green-800 mb-6 text-center">Available Crops</h3>
+        <div id="cropList" class="grid md:grid-cols-3 gap-6"></div>
+    </section>
+
+    <!-- Farmer Add Crop Section -->
+    <section id="addCropSection" class="hidden max-w-lg mx-auto bg-white rounded-lg shadow-md p-8 my-10">
+        <h3 class="text-2xl font-bold text-center text-green-700 mb-6">Add New Crop</h3>
+        <form id="addCropForm" class="space-y-4">
+            <input type="text" id="cropName" placeholder="Crop Name" required class="w-full px-4 py-2 border rounded-md" />
+            <input type="number" id="quantity" placeholder="Quantity (kg)" required class="w-full px-4 py-2 border rounded-md" />
+            <input type="number" id="price" placeholder="Price per kg" required class="w-full px-4 py-2 border rounded-md" />
+            <button type="submit" class="w-full bg-green-600 text-white py-2 rounded-md hover:bg-green-700">
+        Add Crop
+      </button>
+        </form>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-green-800 text-white text-center py-6 mt-16">
+        <h4 class="text-xl font-bold mb-2">🌱 FarmConnect</h4>
+        <p class="text-sm mb-2">Connecting communities through fresh, local produce</p>
+        <p class="text-xs opacity-75">© 2025 FarmConnect. All rights reserved.</p>
+    </footer>
+
+    <!-- JS Logic -->
+    <script>
+        const API_URL = "http://127.0.0.1:8000/api";
+        let token = localStorage.getItem("token");
+        let userRole = localStorage.getItem("role");
+
+        const authSection = document.getElementById("authSection");
+        const cropsSection = document.getElementById("cropsSection");
+        const addCropSection = document.getElementById("addCropSection");
+        const loginBtn = document.getElementById("loginBtn");
+        const logoutBtn = document.getElementById("logoutBtn");
+        const getStartedBtn = document.getElementById("getStartedBtn");
+
+        // Show Auth Form
+        getStartedBtn.onclick = () => {
+            authSection.classList.toggle("hidden");
+        };
+
+        // Toggle Login/Register
+        const toggleAuthMode = document.getElementById("toggleAuthMode");
+        const authTitle = document.getElementById("authTitle");
+        const authForm = document.getElementById("authForm");
+        let isLogin = true;
+        toggleAuthMode.onclick = (e) => {
+            e.preventDefault();
+            isLogin = !isLogin;
+            authTitle.textContent = isLogin ? "Login to FarmConnect" : "Register on FarmConnect";
+            toggleAuthMode.textContent = isLogin ?
+                "Don’t have an account? Register" :
+                "Already have an account? Login";
+        };
+
+        // Auth Submit
+        authForm.onsubmit = async(e) => {
+            e.preventDefault();
+            const username = document.getElementById("username").value;
+            const password = document.getElementById("password").value;
+            const role = document.getElementById("role").value;
+            const endpoint = isLogin ? "/auth/login" : "/auth/register";
+            const response = await fetch(API_URL + endpoint, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    username,
+                    password,
+                    role
+                }),
+            });
+            const data = await response.json();
+            if (response.ok) {
+                alert(`${isLogin ? "Login" : "Registration"} successful!`);
+                token = data.token;
+                userRole = data.role;
+                localStorage.setItem("token", token);
+                localStorage.setItem("role", userRole);
+                authSection.classList.add("hidden");
+                showDashboard();
+            } else {
+                alert(data.detail || "Something went wrong");
+            }
+        };
+
+        // Show Crops or Farmer Panel
+        function showDashboard() {
+            loginBtn.classList.add("hidden");
+            logoutBtn.classList.remove("hidden");
+            if (userRole === "consumer") {
+                fetchCrops();
+                cropsSection.classList.remove("hidden");
+            } else if (userRole === "farmer") {
+                addCropSection.classList.remove("hidden");
+            }
+        }
+
+        // Logout
+        logoutBtn.onclick = () => {
+            localStorage.clear();
+            location.reload();
+        };
+
+        // Add Crop
+        const addCropForm = document.getElementById("addCropForm");
+        addCropForm.onsubmit = async(e) => {
+            e.preventDefault();
+            const crop = {
+                name: document.getElementById("cropName").value,
+                quantity: parseInt(document.getElementById("quantity").value),
+                price: parseFloat(document.getElementById("price").value),
+            };
+            const res = await fetch(`${API_URL}/crops`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify(crop),
+            });
+            if (res.ok) {
+                alert("Crop added successfully!");
+                addCropForm.reset();
+            } else {
+                alert("Failed to add crop");
+            }
+        };
+
+        // Fetch Crops
+        async function fetchCrops() {
+            const res = await fetch(`${API_URL}/crops`);
+            const crops = await res.json();
+            const list = document.getElementById("cropList");
+            list.innerHTML = "";
+            crops.forEach((c) => {
+                const card = document.createElement("div");
+                card.className =
+                    "bg-white rounded-lg shadow-md p-4 flex flex-col justify-between";
+                card.innerHTML = `
+          <div>
+            <h4 class="text-xl font-bold text-green-700">${c.name}</h4>
+            <p class="text-gray-600">Quantity: ${c.quantity} kg</p>
+            <p class="text-gray-600">Price: ₹${c.price}/kg</p>
+          </div>
+          <button class="mt-4 bg-green-600 text-white py-2 rounded-md hover:bg-green-700">Pre-book</button>
+        `;
+                list.appendChild(card);
+            });
+        }
+
+        // Auto-show dashboard if logged in
+        if (token) showDashboard();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,4 @@
+MONGO_URL="mongodb://localhost:27017"
+DB_NAME="farmconnect_db"
+CORS_ORIGINS="*"
+JWT_SECRET_KEY="your-secret-key-change-in-production-farmconnect-2025"
